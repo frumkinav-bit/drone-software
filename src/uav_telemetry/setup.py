@@ -22,6 +22,9 @@ setup(
             'telemetry_logger = uav_telemetry.telemetry_logger:main',
             'diagnostics_node = uav_telemetry.diagnostics_node:main',
             'check_telemetry_log = uav_telemetry.telemetry_log_check:main',
+            'mission_monitor = uav_telemetry.mission_monitor:main',
+            'check_mission_log = uav_telemetry.mission_log_tools:check_main',
+            'export_pose_enu = uav_telemetry.mission_log_tools:export_main',
         ],
     },
 )

@@ -39,6 +39,12 @@ def generate_launch_description():
         ),
         Node(
             package='uav_telemetry',
+            executable='mission_monitor',
+            name='mission_monitor',
+            output='screen',
+        ),
+        Node(
+            package='uav_telemetry',
             executable='telemetry_logger',
             name='telemetry_logger',
             output='screen',

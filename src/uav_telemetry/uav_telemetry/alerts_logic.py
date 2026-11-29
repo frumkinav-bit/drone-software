@@ -18,3 +18,11 @@ def merge_alerts(raw_alerts, lidar_alerts, lidar_age_s, max_age_s=LIDAR_STATUS_M
             if code not in result:
                 result.append(code)
     return result
+
+
+def add_mission_alert(alerts, mission_status):
+    """Если миссия прервана (ABORTED), добавляет код MISSION_ABORT в список кодов (без повтора)."""
+    result = list(alerts)
+    if mission_status == 'ABORTED' and 'MISSION_ABORT' not in result:
+        result.append('MISSION_ABORT')
+    return result
