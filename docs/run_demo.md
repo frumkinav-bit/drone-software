@@ -37,7 +37,7 @@ ros2 topic pub --once /uav/command uav_interfaces/msg/Command "{command: 2}"   #
 ros2 run uav_telemetry check_telemetry_log telemetry_logs/<файл>.csv --source data/test/sample_telemetry.csv
 ```
 
-Полёт по маршруту моделирования: `csv_path:=data/test/sample_mission.csv`.
+Полёт по маршруту моделирования: `csv_path:=data/test/sample_mission.csv` (в терминале появятся строки `Статус миссии: IDLE -> RUNNING` на взлёте и `RUNNING -> DONE` после посадки).
 Дополнительно записать всё в rosbag2: `record_bag:=true` (папка `bags/run`; воспроизведение — `ros2 bag play bags/run`).
 
 ## Демо лидара
@@ -48,7 +48,7 @@ ros2 run uav_telemetry check_telemetry_log telemetry_logs/<файл>.csv --sourc
 ## Сообщение RawState
 
 `/uav/raw_state` — состояние от автопилота. Поля те же, что в `Telemetry`, но без `uav_id` и `mission_status`:
-их добавляет `telemetry_node`. Пока `mission_status` всегда `IDLE`, позже его будет задавать `mission_manager`.
+их добавляет `telemetry_node`. `mission_status` задаёт узел `mission_monitor` по режиму полёта (см. [telemetry_format.md](telemetry_format.md)).
 
 ## Ограничения
 

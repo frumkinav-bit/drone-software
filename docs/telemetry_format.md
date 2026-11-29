@@ -23,6 +23,13 @@
 | mission_status | string | — | `IDLE`, `RUNNING`, `DONE`, `ABORTED` |
 | alerts | string[] | — | коды аварийных событий, пустой список = норма |
 
+## Статус миссии (`mission_status`)
+
+Определяет узел `mission_monitor` по режиму полёта и высоте (`/uav/mission_status`):
+`TAKEOFF` или `MISSION` → `RUNNING`; `LAND` у земли (ниже 0,3 м) после `RUNNING` → `DONE`; `RTL` или ручной режим посреди миссии → `ABORTED`
+(и в `alerts` добавляется `MISSION_ABORT`); `HOLD` посреди миссии — пауза, статус не меняется; новый `TAKEOFF` или `MISSION` начинает миссию заново.
+Без запущенного `mission_monitor` статус остаётся `IDLE`.
+
 ## Режимы полёта (`flight_mode`)
 
 `STABILIZED` (Manual и Stabilized у мультикоптера PX4 — один режим), `ALTITUDE`, `POSITION`, `HOLD`,
@@ -58,7 +65,7 @@
 | SENSOR_FAIL | потеря или недостоверность данных датчика |
 | LOW_BATTERY | критический заряд аккумулятора |
 | ROUTE_BLOCKED | невозможно продолжить маршрут |
-| MISSION_ABORT | аварийное завершение миссии |
+| MISSION_ABORT | миссия прервана (статус `ABORTED`: возврат RTL посреди миссии или ручной перехват управления) |
 | OBSTACLE_NEAR | препятствие ближе 3 м по данным лидара ([lidar.md](lidar.md)) |
 | OBSTACLE_CLOSE | препятствие ближе 1 м по данным лидара |
 | LIDAR_LOST | нет данных лидара больше 1 с |
@@ -80,6 +87,17 @@ ros2 run uav_telemetry check_telemetry_log telemetry_logs/telemetry_XXXX.csv --s
 Проверяются: заголовки, время (не идёт назад, нет пропусков больше 2 с), числа и их диапазоны
 (широта, долгота, заряд 0–100, связь 0–2) и, если указан `--source`, совпадение с исходным файлом по числу строк и значениям.
 Код возврата 0 — всё в порядке, 1 — найдены проблемы (они перечислены в выводе).
+
+### Проверка полёта по маршруту
+
+```
+ros2 run uav_telemetry check_mission_log telemetry_logs/telemetry_XXXX.csv
+ros2 run uav_telemetry export_pose_enu telemetry_logs/telemetry_XXXX.csv --out pose_enu.csv
+```
+
+`check_mission_log` проверяет, что дрон прошёл через точки WP1–WP4 из `simulation/tools/route.py` по порядку, на высоте маршрута
+и с промахом не больше радиуса принятия. `export_pose_enu` переводит журнал в положение дрона в мире Gazebo (x — восток, y — север, z — вверх) с метками времени.
+Подробнее — в [sitl_run.md](sitl_run.md).
 
 ### Потеря телеметрии
 
