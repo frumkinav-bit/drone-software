@@ -27,6 +27,8 @@ def generate_launch_description():
         # Без QGroundControl PX4 считает наземную станцию потерянной; тогда пишем consider_gcs_loss:=false
         DeclareLaunchArgument('consider_gcs_loss', default_value='true'),
         DeclareLaunchArgument('uav_id', default_value='uav_01'),
+        # Минимальный уровень сообщений в журнале событий: DEBUG, INFO, WARN, ERROR или FATAL
+        DeclareLaunchArgument('min_level', default_value='INFO'),
         DeclareLaunchArgument('record_bag', default_value='false'),
         # true — ещё и запустить lidar_processor (нужна тема /lidar/scan из моста Gazebo)
         DeclareLaunchArgument('lidar', default_value='false'),  # true — ещё и писать rosbag2
@@ -48,6 +50,8 @@ def generate_launch_description():
             executable='telemetry_node',
             name='telemetry_node',
             output='screen',
+            respawn=True,        # если узел упал, launch перезапустит его
+            respawn_delay=2.0,   # через 2 секунды
             parameters=[{
                 'use_sim_time': use_sim_time,
                 'uav_id': ParameterValue(LaunchConfiguration('uav_id'), value_type=str),
@@ -58,6 +62,8 @@ def generate_launch_description():
             executable='mission_monitor',
             name='mission_monitor',
             output='screen',
+            respawn=True,        # если узел упал, launch перезапустит его
+            respawn_delay=2.0,   # через 2 секунды
             parameters=[{'use_sim_time': use_sim_time}],
         ),
         Node(
@@ -65,6 +71,8 @@ def generate_launch_description():
             executable='telemetry_logger',
             name='telemetry_logger',
             output='screen',
+            respawn=True,        # если узел упал, launch перезапустит его
+            respawn_delay=2.0,   # через 2 секунды
             parameters=[{'use_sim_time': use_sim_time}],
         ),
         Node(
@@ -72,6 +80,8 @@ def generate_launch_description():
             executable='diagnostics_node',
             name='diagnostics_node',
             output='screen',
+            respawn=True,        # если узел упал, launch перезапустит его
+            respawn_delay=2.0,   # через 2 секунды
             parameters=[{'use_sim_time': use_sim_time}],
         ),
         # Обработка лидара: только если lidar:=true, иначе без лидара сразу сработает LIDAR_LOST
@@ -80,8 +90,20 @@ def generate_launch_description():
             executable='lidar_processor',
             name='lidar_processor',
             output='screen',
+            respawn=True,        # если узел упал, launch перезапустит его
+            respawn_delay=2.0,   # через 2 секунды
             parameters=[{'use_sim_time': use_sim_time}],
             condition=IfCondition(LaunchConfiguration('lidar')),
+        ),
+        # Общий журнал событий: все сообщения узлов из /rosout -> telemetry_logs/events_*.csv
+        Node(
+            package='uav_telemetry',
+            executable='event_logger',
+            name='event_logger',
+            output='screen',
+            respawn=True,        # если узел упал, launch перезапустит его
+            respawn_delay=2.0,   # через 2 секунды
+            parameters=[{'use_sim_time': use_sim_time, 'min_level': ParameterValue(LaunchConfiguration('min_level'), value_type=str)}],
         ),
         # Необязательная запись всех тем в rosbag2: record_bag:=true (папка bags/ в текущей директории)
         ExecuteProcess(

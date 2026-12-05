@@ -10,6 +10,8 @@
 
 Режим px4 написан по документации PX4, но ещё не проверен с настоящим PX4 SITL.
 """
+import sys
+
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -17,6 +19,7 @@ from rclpy.qos import (QoSDurabilityPolicy, QoSHistoryPolicy, QoSProfile,
                        QoSReliabilityPolicy, qos_profile_sensor_data)
 
 from uav_interfaces.msg import Command, RawState
+from uav_autopilot import px4_health as health
 from uav_autopilot import px4_mapping as mapping
 
 
@@ -27,6 +30,9 @@ class AutopilotBridge(Node):
         # Параметры узла (значения по умолчанию можно менять при запуске)
         self.declare_parameter('source', 'stub')            # 'stub' или 'px4'
         self.declare_parameter('rate_hz', 10.0)             # как часто публиковать /uav/raw_state
+        # Через сколько секунд тишины тема PX4 считается потерянной (обязательные темы / необязательные)
+        self.declare_parameter('px4_timeout_s', 3.0)
+        self.declare_parameter('px4_optional_timeout_s', 10.0)
         self.declare_parameter('consider_gcs_loss', True)   # учитывать потерю наземной станции (QGC) как потерю связи
         self.declare_parameter('consider_rc_loss', True)    # учитывать потерю пульта как потерю связи
         self.declare_parameter('weak_rssi_percent', 30)     # ниже этого уровня сигнала связь «слабая»
@@ -68,6 +74,12 @@ class AutopilotBridge(Node):
         self.consider_rc_loss = self.get_parameter('consider_rc_loss').get_parameter_value().bool_value
         self.weak_rssi = self.get_parameter('weak_rssi_percent').get_parameter_value().integer_value
         self.state = {}  # последние полученные данные: {'status': msg, 'battery': msg, ...}
+        self.seen = {}   # когда пришло последнее сообщение каждой темы: {'status': секунды, ...}
+        self.required_timeout = self.get_parameter('px4_timeout_s').get_parameter_value().double_value
+        self.optional_timeout = self.get_parameter('px4_optional_timeout_s').get_parameter_value().double_value
+        self.px4_lost = False       # уже сообщили, что обязательные темы PX4 пропали?
+        self.lost_optional = []     # необязательные темы, о потере которых уже сообщили
+        self.topic_names = {}       # {'status': '/fmu/out/vehicle_status_v1', ...} для понятных сообщений
 
         def topic(name):
             return self.get_parameter(name).get_parameter_value().string_value
@@ -81,9 +93,10 @@ class AutopilotBridge(Node):
             ('attitude', VehicleAttitude, 'topic_attitude'),
             ('failsafe', FailsafeFlags, 'topic_failsafe'),
         ]:
+            self.topic_names[key] = topic(name)
             self.create_subscription(
                 msg_type, topic(name),
-                lambda msg, key=key: self.state.__setitem__(key, msg),  # запоминаем последнее сообщение
+                lambda msg, key=key: self.on_px4_message(key, msg),  # запоминаем сообщение и время его прихода
                 qos_profile_sensor_data)
 
         # Профиль для команд, как в примерах PX4 для Python
@@ -97,20 +110,62 @@ class AutopilotBridge(Node):
 
         self.raw_publisher = self.create_publisher(RawState, '/uav/raw_state', 10)
         rate_hz = self.get_parameter('rate_hz').get_parameter_value().double_value
+        if rate_hz <= 0:  # иначе ниже было бы деление на ноль
+            raise ValueError(f'Параметр rate_hz должен быть больше нуля, а не {rate_hz}')
         self.timer = self.create_timer(1.0 / rate_hz, self.publish_raw_state)
         self.waiting_logged = False
 
     # ------------------------------------------------------------------
     # PX4 -> RawState
     # ------------------------------------------------------------------
+    def now_s(self):
+        # Текущее время узла в секундах (учитывает use_sim_time)
+        return self.get_clock().now().nanoseconds * 1e-9
+
+    def on_px4_message(self, key, msg):
+        self.state[key] = msg
+        self.seen[key] = self.now_s()
+
+    def names(self, keys):
+        # 'status' -> '/fmu/out/vehicle_status_v1' для сообщений в журнал
+        return ', '.join(self.topic_names[key] for key in keys)
+
     def publish_raw_state(self):
-        s = self.state
+        waiting, lost_required, lost_optional = health.classify(
+            self.seen, self.now_s(), self.required_timeout, self.optional_timeout)
+
         # Без позиции, ориентации и статуса сообщение собрать нельзя: ждём
-        if not all(key in s for key in ('status', 'global', 'local', 'attitude')):
+        if waiting:
             if not self.waiting_logged:
-                self.get_logger().info('Жду данные от PX4 (статус, позиция, ориентация)...')
+                self.get_logger().info(
+                    'Жду данные от PX4 (статус, позиция, ориентация)... Если долго нет: запущен ли Micro XRCE-DDS Agent '
+                    'и совпадают ли имена тем (ros2 topic list | grep fmu)')
                 self.waiting_logged = True
             return
+
+        # Обязательные темы замолчали: старые значения за текущие не выдаём, RawState не публикуем.
+        # telemetry_node при этом поднимет TELEMETRY_LOST, а здесь пишем причину.
+        if lost_required:
+            if not self.px4_lost:
+                self.get_logger().error(
+                    f'AUTOPILOT_LOST: нет данных от PX4 больше {self.required_timeout:.0f} с '
+                    f'(темы: {self.names(lost_required)}). RawState не публикуется, пока данные не вернутся')
+                self.px4_lost = True
+            return
+        if self.px4_lost:
+            self.get_logger().info('Данные PX4 снова приходят')
+            self.px4_lost = False
+
+        # Необязательные темы (заряд, флаги связи) замолчали: их старые значения не используем
+        if lost_optional != self.lost_optional:
+            if lost_optional:
+                self.get_logger().warning(
+                    f'Нет данных PX4 больше {self.optional_timeout:.0f} с (темы: {self.names(lost_optional)}): '
+                    'заряд и флаги связи считаются неизвестными')
+            else:
+                self.get_logger().info('Заряд и флаги связи PX4 снова приходят')
+            self.lost_optional = lost_optional
+        s = {key: value for key, value in self.state.items() if key not in lost_optional}
 
         roll, pitch, yaw = mapping.quaternion_to_euler_deg(*s['attitude'].q)  # q = [w, x, y, z]
         failsafe = s.get('failsafe')
@@ -170,7 +225,18 @@ class AutopilotBridge(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = AutopilotBridge()
+    try:
+        node = AutopilotBridge()
+    except ImportError as error:
+        rclpy.logging.get_logger('autopilot_bridge').error(
+            f'Не найден пакет px4_msgs ({error}). Подключите окружение: source ~/simulation/tools/ros_env.sh, '
+            'затем source install/setup.bash; для проверки без PX4 запускайте с source:=stub')
+        rclpy.shutdown()
+        sys.exit(2)
+    except (ValueError, OSError) as error:
+        rclpy.logging.get_logger('autopilot_bridge').error(f'Не удалось запустить: {error}')
+        rclpy.shutdown()
+        sys.exit(1)
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):

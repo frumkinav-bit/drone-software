@@ -35,3 +35,15 @@ def test_bad_number(tmp_path):
     bad.write_text(header + 'x,uav_01,abc,37,1,1,1,1,1,16,90,2,AUTO,RUNNING,\n', encoding='utf-8')
     with pytest.raises(ValueError, match='строке 2'):
         read_rows(bad)
+
+
+def test_faults_sample_is_readable_and_has_bad_rows():
+    # Файл со сбоями читается без ошибок, но в нём есть строки, которые telemetry_node пометит BAD_DATA
+    import os
+    from uav_autopilot.csv_reader import read_rows
+    path = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'data', 'test', 'sample_faults.csv')
+    rows = read_rows(path)
+    assert len(rows) == 8
+    import math
+    assert math.isnan(rows[2]['latitude'])
+    assert rows[4]['battery_percent'] == 150 and rows[5]['link_state'] == 7

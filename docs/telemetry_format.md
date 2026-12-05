@@ -69,6 +69,9 @@
 | OBSTACLE_NEAR | препятствие ближе 3 м по данным лидара ([lidar.md](lidar.md)) |
 | OBSTACLE_CLOSE | препятствие ближе 1 м по данным лидара |
 | LIDAR_LOST | нет данных лидара больше 1 с |
+| BAD_DATA | значения от автопилота не прошли проверку (NaN, широта вне ±90°, заряд вне 0…100 и т. п.) |
+
+Все коды, действия и сообщения журнала событий — в [errors.md](errors.md).
 
 ## Журнал CSV
 
@@ -103,6 +106,11 @@ ros2 run uav_telemetry export_pose_enu telemetry_logs/telemetry_XXXX.csv --out p
 
 `diagnostics_node` раз в секунду проверяет, приходят ли сообщения. Если тишина дольше `telemetry_timeout_s`
 (по умолчанию 3 с), он пишет ошибку `TELEMETRY_LOST` и публикует её в `/diagnostics`; когда данные возобновляются — сообщает об этом.
+
+### Журнал событий
+
+Узел `event_logger` пишет все сообщения узлов из `/rosout` в `telemetry_logs/events_<дата>_<время>.csv`
+(колонки `stamp_iso, level, node, message`). Подробнее — в [errors.md](errors.md).
 
 ## Надёжность передачи (QoS)
 

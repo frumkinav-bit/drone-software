@@ -21,6 +21,7 @@ ALERT_INFO = {
     'OBSTACLE_CLOSE': (ERROR, 'Препятствие очень близко (по данным лидара)'),
     'LIDAR_LOST': (ERROR, 'Нет данных лидара'),
     'MISSION_ABORT': (WARN, 'Миссия прервана'),
+    'BAD_DATA': (WARN, 'Некорректные данные от автопилота'),
 }
 
 

@@ -40,6 +40,11 @@ ros2 run uav_telemetry check_telemetry_log telemetry_logs/<файл>.csv --sourc
 Полёт по маршруту моделирования: `csv_path:=data/test/sample_mission.csv` (в терминале появятся строки `Статус миссии: IDLE -> RUNNING` на взлёте и `RUNNING -> DONE` после посадки).
 Дополнительно записать всё в rosbag2: `record_bag:=true` (папка `bags/run`; воспроизведение — `ros2 bag play bags/run`).
 
+## Демо ошибок
+
+`ros2 launch uav_bringup telemetry_demo.launch.py csv_path:=data/test/sample_faults.csv` — данные с намеренными ошибками.
+Результат: код `BAD_DATA` в `telemetry_*.csv` и пояснения в `events_*.csv`. Описание — в [errors.md](errors.md).
+
 ## Демо лидара
 
 `ros2 launch uav_bringup lidar_demo.launch.py` — то же демо плюс искусственный скан лидара и узел `lidar_processor`.
