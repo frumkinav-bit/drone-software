@@ -85,6 +85,7 @@ ros2 run uav_telemetry export_pose_enu telemetry_logs/<файл>.csv --out pose_
 | `link_state` всегда 0 | флаги `failsafe_flags`: пульт (`manual_control_signal_lost`) и наземная станция (`gcs_connection_lost`); запуск с `consider_rc_loss:=false consider_gcs_loss:=false` |
 | `Failed to import px4_msgs` | не подключён `~/ros2_ws`: `source ~/simulation/tools/ros_env.sh` до `source install/setup.bash` |
 | время в журнале 1970 года | так и должно быть при `use_sim_time:=true` (секунды симуляции от нуля) |
+| в `events_*.csv` `AUTOPILOT_LOST` | PX4 или Agent перестали присылать данные; см. [errors.md](errors.md) |
 | `LIDAR_LOST` | идёт ли `/lidar/scan` (`ros2 topic hz /lidar/scan`), запущен ли `ros_run.sh` |
 
 ## Что здесь не проверено

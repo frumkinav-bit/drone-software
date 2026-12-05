@@ -8,7 +8,8 @@ from rclpy.node import Node
 
 from std_msgs.msg import String
 from uav_interfaces.msg import LidarStatus, RawState, Telemetry
-from uav_telemetry.alerts_logic import add_mission_alert, merge_alerts
+from uav_telemetry.alerts_logic import add_data_alert, add_mission_alert, merge_alerts
+from uav_telemetry.data_validation import find_problems
 
 
 class TelemetryNode(Node):
@@ -20,6 +21,7 @@ class TelemetryNode(Node):
         # Статус миссии приходит от mission_monitor; пока он не запущен, остаётся IDLE
         self.mission_status = 'IDLE'
         self.lidar_alerts = []        # коды тревоги из последнего статуса лидара
+        self.last_problems = []       # проблемы с данными в прошлом сообщении (чтобы писать в журнал только изменения)
         self.lidar_time = None        # когда этот статус пришёл (секунды по часам узла)
 
         self.publisher = self.create_publisher(Telemetry, '/uav/telemetry', 10)
@@ -43,6 +45,22 @@ class TelemetryNode(Node):
         self.lidar_alerts = list(status.alerts)
         self.lidar_time = self.now_s()
 
+    def check_data(self, raw):
+        # Проверяем правдоподобие значений; в журнал событий пишем только когда набор проблем изменился
+        problems = find_problems({
+            'latitude': raw.latitude, 'longitude': raw.longitude, 'altitude_m': raw.altitude_m,
+            'speed_mps': raw.speed_mps, 'roll_deg': raw.roll_deg, 'pitch_deg': raw.pitch_deg,
+            'yaw_deg': raw.yaw_deg, 'battery_voltage_v': raw.battery_voltage_v,
+            'battery_percent': raw.battery_percent, 'link_state': raw.link_state,
+        })
+        if problems != self.last_problems:
+            if problems:
+                self.get_logger().warning('BAD_DATA: некорректные данные от автопилота: ' + '; '.join(problems))
+            else:
+                self.get_logger().info('Данные от автопилота снова корректны')
+            self.last_problems = problems
+        return problems
+
     def on_raw_state(self, raw):
         msg = Telemetry()
         msg.header = raw.header                 # время берём из исходного сообщения
@@ -62,7 +80,8 @@ class TelemetryNode(Node):
         # Коды автопилота + коды лидара (если статус лидара свежий)
         age = None if self.lidar_time is None else self.now_s() - self.lidar_time
         alerts = merge_alerts(list(raw.alerts), self.lidar_alerts, age)
-        msg.alerts = add_mission_alert(alerts, self.mission_status)  # прерванная миссия — тоже тревога
+        alerts = add_mission_alert(alerts, self.mission_status)  # прерванная миссия — тоже тревога
+        msg.alerts = add_data_alert(alerts, self.check_data(raw))  # некорректные данные — BAD_DATA
         self.publisher.publish(msg)
 
 

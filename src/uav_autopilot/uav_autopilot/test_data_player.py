@@ -2,6 +2,8 @@
 
 Публикует сообщения RawState в тему /uav/raw_state.
 """
+import sys  # для кода завершения
+
 import rclpy  # главная библиотека ROS 2 для Python
 from rclpy.executors import ExternalShutdownException  # исключение при остановке через launch
 from rclpy.node import Node  # базовый класс для всех узлов
@@ -22,6 +24,8 @@ class TestDataPlayer(Node):
         csv_path = self.get_parameter('csv_path').get_parameter_value().string_value
         rate_hz = self.get_parameter('rate_hz').get_parameter_value().double_value
         self.loop = self.get_parameter('loop').get_parameter_value().bool_value
+        if rate_hz <= 0:  # иначе ниже было бы деление на ноль
+            raise ValueError(f'Параметр rate_hz должен быть больше нуля, а не {rate_hz}')
 
         self.rows = read_rows(csv_path)  # читаем весь файл сразу; при ошибке узел не запустится
         self.index = 0                   # номер строки, которую отправим следующей
@@ -62,7 +66,13 @@ class TestDataPlayer(Node):
 
 def main(args=None):
     rclpy.init(args=args)       # запуск ROS 2 в этой программе
-    node = TestDataPlayer()
+    try:
+        node = TestDataPlayer()
+    except (ValueError, OSError) as error:
+        # Нет файла, нет колонок, число не читается: показываем понятное сообщение вместо длинной трассировки
+        rclpy.logging.get_logger('test_data_player').error(f'Не удалось запустить: {error}')
+        rclpy.shutdown()
+        sys.exit(1)             # код 1: launch покажет, что узел завершился с ошибкой
     try:
         rclpy.spin(node)        # узел работает, пока его не остановят
     except (KeyboardInterrupt, ExternalShutdownException):

@@ -1,41 +1,44 @@
 """Узел telemetry_logger: записывает телеметрию из /uav/telemetry в файл CSV.
 
-Формат файла описан в docs/telemetry_format.md.
+Формат файла описан в docs/telemetry_format.md. Ошибки диска (нет папки, диск заполнен) узел не роняет:
+он переходит в запасную папку fallback_log_dir или продолжает работу без записи и сообщает об этом (docs/errors.md).
 """
-import csv
-import os
-from datetime import datetime, timezone
-
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 
 from uav_interfaces.msg import Telemetry
 from uav_telemetry.log_format import COLUMNS, stamp_to_iso  # формат журнала вынесен в отдельный файл
+from uav_telemetry.log_writer import CsvLogWriter  # запись в файл с обработкой ошибок
+
 
 class TelemetryLogger(Node):
     def __init__(self):
         super().__init__('telemetry_logger')
 
-        self.declare_parameter('log_dir', 'telemetry_logs')  # папка для журналов
+        self.declare_parameter('log_dir', 'telemetry_logs')                  # папка для журналов
+        self.declare_parameter('fallback_log_dir', '/tmp/uav_telemetry_logs')  # запасная папка
         log_dir = self.get_parameter('log_dir').get_parameter_value().string_value
-        os.makedirs(log_dir, exist_ok=True)  # создаём папку, если её нет
+        fallback = self.get_parameter('fallback_log_dir').get_parameter_value().string_value
 
-        # Имя файла содержит время запуска, чтобы разные запуски не перезаписывали друг друга
-        name = datetime.now(timezone.utc).strftime('telemetry_%Y%m%d_%H%M%S.csv')
-        self.path = os.path.join(log_dir, name)
-        self.file = open(self.path, 'w', newline='', encoding='utf-8')
-        self.writer = csv.writer(self.file)
-        self.writer.writerow(COLUMNS)  # первая строка — заголовки
-        self.file.flush()              # сразу сбрасываем на диск
-        self.count = 0                 # сколько строк записано
+        self.log = CsvLogWriter(log_dir, 'telemetry', COLUMNS, fallback)
+        self.report_problems()
 
         self.subscription = self.create_subscription(
             Telemetry, '/uav/telemetry', self.on_telemetry, 10)
-        self.get_logger().info(f'Журнал телеметрии: {self.path}')
+        if self.log.path:
+            self.get_logger().info(f'Журнал телеметрии: {self.log.path}')
+
+    def report_problems(self):
+        # Показываем в терминале всё, что накопилось в CsvLogWriter (каждое сообщение один раз)
+        for text in self.log.take_warnings():
+            self.get_logger().warning(text)
+        error = self.log.take_error()
+        if error:
+            self.get_logger().error(error)
 
     def on_telemetry(self, msg):
-        self.writer.writerow([
+        self.log.write_row([
             stamp_to_iso(msg.header.stamp),
             msg.uav_id,
             f'{msg.latitude:.6f}',            # широта и долгота — 6 знаков после точки
@@ -52,12 +55,13 @@ class TelemetryLogger(Node):
             msg.mission_status,
             ';'.join(msg.alerts),             # список аварий -> одна ячейка через «;»
         ])
-        self.file.flush()  # сбрасываем на диск: при аварийной остановке данные не потеряются
-        self.count += 1
+        self.report_problems()
 
     def close(self):
-        self.file.close()
-        self.get_logger().info(f'Журнал закрыт, записано строк: {self.count}')
+        self.log.close()
+        self.get_logger().info(
+            f'Журнал закрыт, записано строк: {self.log.written}'
+            + (f', потеряно: {self.log.dropped}' if self.log.dropped else ''))
 
 
 def main(args=None):

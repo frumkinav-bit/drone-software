@@ -30,6 +30,7 @@ test_data_player  →  /uav/raw_state  →  telemetry_node  →  /uav/telemetry 
 | `test_data_player`, `telemetry_node`, `telemetry_logger`, `diagnostics_node` | готово, проверено на тестовых данных |
 | `autopilot_bridge` | заглушка проверена, режим px4 ждёт проверки на SITL (этап 30 ноября) |
 | `lidar_processor` | готово, проверено на тестах и искусственном скане ([docs/lidar.md](docs/lidar.md)) |
+| `event_logger`, `BAD_DATA`, устойчивость к сбоям | готово, проверено на тестах ([docs/errors.md](docs/errors.md)) |
 | `mission_monitor` | готово: статус миссии по режиму полёта; проверка на настоящем PX4 — по [docs/sitl_run.md](docs/sitl_run.md) |
 
 ## Быстрый старт
@@ -136,6 +137,7 @@ ros2 topic echo /uav/telemetry
 - [Запуск демо](docs/run_demo.md)
 - [Запуск вместе с симуляцией PX4 SITL](docs/sitl_run.md)
 - [Обработка данных лидара](docs/lidar.md)
+- [Ошибки и журналы](docs/errors.md)
 - [Принятые решения](docs/decisions.md)
 - [План работ программистов](docs/plan.md)
 

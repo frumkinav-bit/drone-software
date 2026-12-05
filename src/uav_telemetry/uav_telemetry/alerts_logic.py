@@ -26,3 +26,11 @@ def add_mission_alert(alerts, mission_status):
     if mission_status == 'ABORTED' and 'MISSION_ABORT' not in result:
         result.append('MISSION_ABORT')
     return result
+
+
+def add_data_alert(alerts, problems):
+    """Если есть проблемы с данными (список problems не пуст), добавляет код BAD_DATA в список кодов (без повтора)."""
+    result = list(alerts)
+    if problems and 'BAD_DATA' not in result:
+        result.append('BAD_DATA')
+    return result
