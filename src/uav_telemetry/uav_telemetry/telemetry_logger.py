@@ -59,9 +59,13 @@ class TelemetryLogger(Node):
 
     def close(self):
         self.log.close()
-        self.get_logger().info(
-            f'Журнал закрыт, записано строк: {self.log.written}'
-            + (f', потеряно: {self.log.dropped}' if self.log.dropped else ''))
+        text = (f'Журнал закрыт, записано строк: {self.log.written}'
+                + (f', потеряно: {self.log.dropped}' if self.log.dropped else ''))
+        if rclpy.ok():
+            self.get_logger().info(text)
+        else:
+            # По Ctrl+C контекст ROS уже закрыт и в /rosout писать нельзя (иначе «publisher's context is invalid»)
+            print(text, flush=True)
 
 
 def main(args=None):

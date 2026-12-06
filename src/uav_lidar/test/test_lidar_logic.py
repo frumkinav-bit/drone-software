@@ -92,3 +92,21 @@ def test_synthetic_scenario_covers_all_levels():
 def test_synthetic_scan_front_distance():
     result = analyze(L.laserscan_order(L.synthetic_ranges(15.0)), blind_width_deg=0.0)
     assert abs(result['nearest'] - 0.8) < 1e-6 and abs(result['nearest_angle']) < 1e-6
+
+
+def test_hysteresis_keeps_warning_until_margin_passed():
+    # Препятствие на 2,99–3,00 м: тревога включается один раз и не мигает
+    level = L.OK
+    seen = []
+    for d in (3.5, 2.99, 3.00, 2.99, 3.10, 3.19, 3.25, 3.00):
+        level, _ = L.obstacle_level(d, prev_level=level)
+        seen.append(level)
+    assert seen == [L.OK, L.WARN, L.WARN, L.WARN, L.WARN, L.WARN, L.OK, L.OK]
+
+
+def test_hysteresis_error_level_and_defaults():
+    assert L.obstacle_level(0.96) == (L.ERROR, ['OBSTACLE_CLOSE'])
+    assert L.obstacle_level(1.1, prev_level=L.ERROR) == (L.ERROR, ['OBSTACLE_CLOSE'])
+    assert L.obstacle_level(1.25, prev_level=L.ERROR) == (L.WARN, ['OBSTACLE_NEAR'])
+    assert L.obstacle_level(3.1) == (L.OK, [])                     # без прошлой тревоги порог прежний
+    assert L.obstacle_level(None, prev_level=L.WARN) == (L.OK, [])

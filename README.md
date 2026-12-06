@@ -28,10 +28,12 @@ test_data_player  →  /uav/raw_state  →  telemetry_node  →  /uav/telemetry 
 | Узел | Статус |
 | --- | --- |
 | `test_data_player`, `telemetry_node`, `telemetry_logger`, `diagnostics_node` | готово, проверено на тестовых данных |
-| `autopilot_bridge` | заглушка проверена, режим px4 ждёт проверки на SITL (этап 30 ноября) |
-| `lidar_processor` | готово, проверено на тестах и искусственном скане ([docs/lidar.md](docs/lidar.md)) |
+| `autopilot_bridge` | режим px4 проверен на PX4 SITL (запуск 6 декабря, 2477 строк журнала); `AUTOPILOT_LOST` на PX4 не проверялся |
+| `lidar_processor` | проверен на тестах и на настоящем `/lidar/scan` из SITL; добавлен гистерезис ([docs/lidar.md](docs/lidar.md)) |
 | `event_logger`, `BAD_DATA`, устойчивость к сбоям | готово, проверено на тестах ([docs/errors.md](docs/errors.md)) |
-| `mission_monitor` | готово: статус миссии по режиму полёта; проверка на настоящем PX4 — по [docs/sitl_run.md](docs/sitl_run.md) |
+| `mission_monitor` | готово; `DONE` при посадке внутри миссии исправлен 7 декабря, проверка на новом запуске SITL ([docs/sitl_run.md](docs/sitl_run.md)) |
+
+Что проверено и что нет: [docs/limitations.md](docs/limitations.md).
 
 ## Быстрый старт
 
@@ -140,6 +142,7 @@ ros2 topic echo /uav/telemetry
 - [Ошибки и журналы](docs/errors.md)
 - [Принятые решения](docs/decisions.md)
 - [План работ программистов](docs/plan.md)
+- [Известные ограничения](docs/limitations.md)
 
 ## Gazebo (симуляция)
 

@@ -16,6 +16,7 @@ OBSTACLE_WARN_M = 3.0    # ближе этого расстояния — пре
 OBSTACLE_ERROR_M = 1.0   # ближе этого расстояния — серьёзная проблема OBSTACLE_CLOSE
 MAX_TILT_DEG = 15.0      # при большем крене или тангаже скан не используем (лучи попадают в землю)
 SCAN_TIMEOUT_S = 1.0     # через сколько секунд без сканов считаем, что лидар пропал (LIDAR_LOST)
+HYSTERESIS_M = 0.2      # тревога снимается, когда препятствие дальше порога на эту величину (против «дребезга»)
 BLIND_WIDTH_DEG = 6.0    # ширина сектора по курсу, который закрывает мачта GPS (ждём подтверждения автопилота)
 
 # Секторы вокруг дрона: имя -> (от, до) в градусах, «до» не входит. «back» — всё остальное.
@@ -74,13 +75,20 @@ def analyze_scan(ranges, angle_min, angle_increment, range_min, range_max,
             'nearest_angle': nearest_angle, 'sectors': sectors}
 
 
-def obstacle_level(nearest, warn_m=OBSTACLE_WARN_M, error_m=OBSTACLE_ERROR_M):
-    """По расстоянию до ближайшего препятствия: (уровень, список кодов тревоги)."""
+def obstacle_level(nearest, warn_m=OBSTACLE_WARN_M, error_m=OBSTACLE_ERROR_M,
+                   prev_level=OK, margin_m=HYSTERESIS_M):
+    """По расстоянию до ближайшего препятствия: (уровень, список кодов тревоги).
+
+    Гистерезис: если тревога уже была (prev_level), снимается она только когда препятствие дальше порога
+    больше чем на margin_m. Так расстояние 2,99–3,00 м не включает и выключает тревогу каждый скан.
+    """
     if nearest is None:
         return OK, []
-    if nearest < error_m:
+    error_limit = error_m + (margin_m if prev_level == ERROR else 0.0)
+    warn_limit = warn_m + (margin_m if prev_level >= WARN else 0.0)
+    if nearest < error_limit:
         return ERROR, ['OBSTACLE_CLOSE']
-    if nearest < warn_m:
+    if nearest < warn_limit:
         return WARN, ['OBSTACLE_NEAR']
     return OK, []
 

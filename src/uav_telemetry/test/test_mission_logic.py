@@ -46,3 +46,39 @@ def test_sample_mission_flow():
         status = next_status(status, mode, alt)
         seen.append(status)
     assert seen == [RUNNING, RUNNING, RUNNING, RUNNING, RUNNING, RUNNING, DONE]
+
+
+def _replay(steps):
+    """Прогоняет (режим, высота) через правила так же, как узел mission_monitor; возвращает статусы."""
+    from uav_telemetry.mission_logic import update_airborne
+    status, airborne, prev, seen = IDLE, False, None, []
+    for mode, alt in steps:
+        status = next_status(status, mode, alt, airborne=airborne, prev_mode=prev)
+        airborne = update_airborne(airborne, status, alt)
+        prev = mode
+        seen.append(status)
+    return seen
+
+
+def test_landing_inside_mission_gives_done():
+    # Как в запуске SITL 6 декабря: посадка — последний пункт миссии, режим всё время MISSION
+    steps = [('HOLD', 0.1), ('MISSION', 0.0), ('MISSION', 2.0), ('MISSION', 5.4),
+             ('MISSION', 3.0), ('MISSION', 0.8), ('MISSION', 0.1), ('MISSION', -0.04), ('MISSION', -0.04)]
+    assert _replay(steps) == [IDLE, RUNNING, RUNNING, RUNNING, RUNNING, RUNNING, DONE, DONE, DONE]
+
+
+def test_no_done_before_takeoff():
+    # На земле до взлёта в режиме MISSION миссия идёт, но DONE ставить рано
+    assert _replay([('MISSION', 0.0), ('MISSION', 0.2), ('MISSION', 0.5)]) == [RUNNING] * 3
+
+
+def test_new_mission_after_done_in_mission_mode():
+    steps = [('MISSION', 0.0), ('MISSION', 5.0), ('MISSION', 0.1), ('MISSION', 0.0),
+             ('HOLD', 0.0), ('TAKEOFF', 0.0), ('TAKEOFF', 2.0)]
+    assert _replay(steps) == [RUNNING, RUNNING, DONE, DONE, DONE, RUNNING, RUNNING]
+
+
+def test_done_not_lost_when_climbing_again_in_mission_mode():
+    # Без смены режима новая миссия начинается с подъёма выше порога посадки
+    assert _replay([('MISSION', 0.0), ('MISSION', 5.0), ('MISSION', 0.1), ('MISSION', 1.5)]) == \
+        [RUNNING, RUNNING, DONE, RUNNING]
