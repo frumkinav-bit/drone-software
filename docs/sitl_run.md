@@ -42,7 +42,7 @@ ros2 launch uav_bringup autopilot_px4.launch.py use_sim_time:=true lidar:=true \
 ## Что смотреть в окне 5 во время полёта
 
 - В первые секунды нет сообщений об ошибках подписки; в журнале появляется файл `telemetry_logs/telemetry_*.csv`.
-- `Статус миссии: IDLE -> RUNNING` при взлёте и `RUNNING -> DONE` после посадки (узел `mission_monitor`).
+- `Статус миссии: IDLE -> RUNNING` при взлёте и `RUNNING -> DONE` после посадки (узел `mission_monitor`; при посадке внутри миссии режим остаётся `MISSION`, `DONE` ставится по высоте, см. решение 14).
 - Нет постоянного `LINK_LOST`. Если есть, проверьте параметры `consider_rc_loss` и `consider_gcs_loss`.
 - Препятствия: `OBSTACLE_NEAR` и `OBSTACLE_CLOSE` появляются рядом с препятствиями полигона; `LIDAR_LOST` быть не должно.
 

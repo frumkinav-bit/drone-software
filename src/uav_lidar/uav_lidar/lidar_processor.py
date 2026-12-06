@@ -22,6 +22,7 @@ class LidarProcessor(Node):
         # Параметры: их можно менять при запуске, например --ros-args -p obstacle_warn_m:=4.0
         self.declare_parameter('obstacle_warn_m', logic.OBSTACLE_WARN_M)
         self.declare_parameter('obstacle_error_m', logic.OBSTACLE_ERROR_M)
+        self.declare_parameter('hysteresis_m', logic.HYSTERESIS_M)
         self.declare_parameter('max_tilt_deg', logic.MAX_TILT_DEG)
         self.declare_parameter('scan_timeout_s', logic.SCAN_TIMEOUT_S)
         self.declare_parameter('blind_width_deg', logic.BLIND_WIDTH_DEG)
@@ -30,6 +31,7 @@ class LidarProcessor(Node):
         get = self.get_parameter
         self.warn_m = get('obstacle_warn_m').get_parameter_value().double_value
         self.error_m = get('obstacle_error_m').get_parameter_value().double_value
+        self.hysteresis_m = get('hysteresis_m').get_parameter_value().double_value
         self.max_tilt = get('max_tilt_deg').get_parameter_value().double_value
         self.timeout = get('scan_timeout_s').get_parameter_value().double_value
         self.blind_width = get('blind_width_deg').get_parameter_value().double_value
@@ -98,7 +100,8 @@ class LidarProcessor(Node):
                 msg.left_m = -1.0 if s['left'] is None else float(s['left'])
                 msg.back_m = -1.0 if s['back'] is None else float(s['back'])
                 msg.right_m = -1.0 if s['right'] is None else float(s['right'])
-                level, alerts = logic.obstacle_level(a['nearest'], self.warn_m, self.error_m)
+                level, alerts = logic.obstacle_level(
+                    a['nearest'], self.warn_m, self.error_m, self.last_level, self.hysteresis_m)
         msg.level = level
         msg.alerts = alerts
         self.publisher.publish(msg)

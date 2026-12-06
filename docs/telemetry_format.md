@@ -26,7 +26,7 @@
 ## Статус миссии (`mission_status`)
 
 Определяет узел `mission_monitor` по режиму полёта и высоте (`/uav/mission_status`):
-`TAKEOFF` или `MISSION` → `RUNNING`; `LAND` у земли (ниже 0,3 м) после `RUNNING` → `DONE`; `RTL` или ручной режим посреди миссии → `ABORTED`
+`TAKEOFF` или `MISSION` → `RUNNING`; `LAND` у земли (ниже 0,3 м) после `RUNNING` → `DONE`; посадка последним пунктом миссии (режим остаётся `MISSION`): после подъёма выше 1 м и снижения ниже 0,3 м → `DONE` (так садит `mission.py`); `RTL` или ручной режим посреди миссии → `ABORTED`
 (и в `alerts` добавляется `MISSION_ABORT`); `HOLD` посреди миссии — пауза, статус не меняется; новый `TAKEOFF` или `MISSION` начинает миссию заново.
 Без запущенного `mission_monitor` статус остаётся `IDLE`.
 
