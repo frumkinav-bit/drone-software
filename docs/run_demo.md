@@ -29,6 +29,8 @@ ros2 topic pub --once /uav/command uav_interfaces/msg/Command "{command: 2}"   #
 Другой файл или скорость: `ros2 launch uav_bringup telemetry_demo.launch.py csv_path:=data/test/my.csv rate_hz:=10.0`
 (число для `rate_hz` пишем с точкой, например `10.0`).
 
+Всё сразу (сборка, тесты, четыре демо, проверка журналов): `bash scripts/demo_check.sh` (подробнее в [demo_scenario.md](demo_scenario.md)).
+
 ## Запись и проверка журнала
 
 После демо в папке `telemetry_logs/` появится файл `telemetry_<дата>_<время>.csv`. Проверка:

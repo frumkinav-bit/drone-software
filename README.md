@@ -143,6 +143,8 @@ ros2 topic echo /uav/telemetry
 - [Принятые решения](docs/decisions.md)
 - [План работ программистов](docs/plan.md)
 - [Известные ограничения](docs/limitations.md)
+- [Сценарий демонстрации и приёмка](docs/demo_scenario.md), проверка одной командой: `bash scripts/demo_check.sh`
+- [Журнал изменений](CHANGELOG.md)
 
 ## Gazebo (симуляция)
 
