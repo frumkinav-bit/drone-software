@@ -98,7 +98,7 @@ ros2 run uav_telemetry check_mission_log telemetry_logs/telemetry_XXXX.csv
 ros2 run uav_telemetry export_pose_enu telemetry_logs/telemetry_XXXX.csv --out pose_enu.csv
 ```
 
-`check_mission_log` проверяет, что дрон прошёл через точки WP1–WP4 из `simulation/tools/route.py` по порядку, на высоте маршрута
+`check_mission_log` проверяет, что дрон прошёл через точки WP1–WP4 из `simulation/tools/route.py` по порядку (точки, пройденные во время потери данных, помечает «не проверено»), на высоте маршрута
 и с промахом не больше радиуса принятия. `export_pose_enu` переводит журнал в положение дрона в мире Gazebo (x — восток, y — север, z — вверх) с метками времени.
 Подробнее — в [sitl_run.md](sitl_run.md).
 

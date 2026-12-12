@@ -82,3 +82,15 @@ def test_done_not_lost_when_climbing_again_in_mission_mode():
     # Без смены режима новая миссия начинается с подъёма выше порога посадки
     assert _replay([('MISSION', 0.0), ('MISSION', 5.0), ('MISSION', 0.1), ('MISSION', 1.5)]) == \
         [RUNNING, RUNNING, DONE, RUNNING]
+
+
+def test_real_sitl_run_gives_done_on_landing_in_mission_mode():
+    # Запуск 11 декабря: PX4 SITL, посадка последним пунктом миссии, потеря данных на 17 с посередине
+    import csv
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / 'data' / 'test' / 'sitl_run_20261211.csv'
+    rows = list(csv.DictReader(open(src, encoding='utf-8')))
+    seen = _replay([(r['flight_mode'], float(r['altitude_m'])) for r in rows])
+    changes = [(a, b) for a, b in zip([IDLE] + seen, seen) if a != b]
+    assert changes == [(IDLE, RUNNING), (RUNNING, DONE)]
+    assert seen[-1] == DONE

@@ -145,6 +145,7 @@ ros2 topic echo /uav/telemetry
 - [Известные ограничения](docs/limitations.md)
 - [Сценарий демонстрации и приёмка](docs/demo_scenario.md), проверка одной командой: `bash scripts/demo_check.sh`
 - [Журнал изменений](CHANGELOG.md)
+- [Пакет сдачи](docs/handover.md) и [план на следующий семестр](docs/next_semester.md)
 
 ## Gazebo (симуляция)
 

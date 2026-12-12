@@ -67,3 +67,11 @@ def test_lidar_alerts_have_levels():
     assert problems['OBSTACLE_CLOSE'][0] == ERROR
     assert problems['LIDAR_LOST'][0] == ERROR
     assert problems['SOMETHING_ELSE'][0] == WARN      # неизвестный код — как раньше, предупреждение
+
+
+def test_obstacle_near_replaced_by_close_is_not_resolved():
+    from uav_telemetry.diagnostics_logic import is_resolved
+    assert not is_resolved('OBSTACLE_NEAR', {'OBSTACLE_CLOSE': (2, 'x')})   # усилилась, а не пропала
+    assert is_resolved('OBSTACLE_NEAR', {})
+    assert is_resolved('OBSTACLE_CLOSE', {'OBSTACLE_NEAR': (1, 'x')})       # ослабла: CLOSE устранена
+    assert not is_resolved('LOW_BATTERY', {'LOW_BATTERY': (1, 'x')})

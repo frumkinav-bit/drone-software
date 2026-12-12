@@ -25,7 +25,7 @@ bash scripts/demo_check.sh
 | 4:00 | Положение для группы зрения | `ros2 run uav_telemetry export_pose_enu $(ls -t telemetry_logs/telemetry_*.csv \| head -1) --out telemetry_logs/pose_enu_demo.csv` | файл с x, y, z, курсом в ENU |
 | 4:30 | Обработка ошибок | `ros2 launch uav_bringup telemetry_demo.launch.py csv_path:=data/test/sample_faults.csv` | `BAD_DATA` в `telemetry_*.csv`, пояснения в `events_*.csv`; значения не подменяются |
 | 6:00 | Лидар | `ros2 launch uav_bringup lidar_demo.launch.py` | стена приближается до 0,8 м: `OBSTACLE_NEAR`, затем `OBSTACLE_CLOSE`; на 25-й секунде `LIDAR_LOST` |
-| 7:30 | Результат запуска PX4 SITL (6 декабря) | показать `simulation/docs/telemetry_lidar.md` и вывод `check_mission_log` на журнале запуска | журнал 2477 строк, WP1–WP4 пройдены, промахи 0,14–0,22 м, высота 5,4–5,5 м |
+| 7:30 | Результат запусков PX4 SITL (6 и 11 декабря) | `ros2 run uav_telemetry check_mission_log data/test/sitl_run_20261211.csv` | запуск 11.12 с остановкой Agent на 10 с: WP1 и WP2 пройдены, WP3 и WP4 «не проверено из-за потери данных»; в журнале событий `AUTOPILOT_LOST`, восстановление, `RUNNING -> DONE`; запуск 6.12: WP1–WP4 пройдены, промахи 0,14–0,22 м |
 | 9:00 | Что не проверено | открыть [limitations.md](limitations.md) | честный список: `AUTOPILOT_LOST` на PX4, перезапуск узлов, реальное железо |
 | 9:30 | Что передаём 15 декабря | список ниже | код, инструкции, тесты, ограничения |
 
