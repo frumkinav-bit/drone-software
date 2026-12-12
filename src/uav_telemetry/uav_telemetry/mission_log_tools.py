@@ -16,6 +16,8 @@ import sys
 from uav_telemetry.log_format import parse_iso
 
 DEFAULT_ROUTE = 'simulation/tools/route.py'
+GAP_S = 2.0           # пропуск между записями дольше этого считаем потерей данных, с
+MAX_SPEED_MPS = 5.0   # быстрее дрон не летит: нужно, чтобы понять, мог ли он пройти точку в пропуске
 
 
 def load_route(path):
@@ -80,20 +82,48 @@ def closest_approach(track, wx, wy):
     return best
 
 
-def check_route(track, route, tolerance_m=None, alt_tolerance_m=1.0):
-    """Проверяет пролёт через точки маршрута. Возвращает (список строк-итогов, список проблем).
+def find_gaps(track, gap_s=GAP_S):
+    """Номера отрезков трека, где между записями прошло больше gap_s секунд (потеря данных)."""
+    return [i for i in range(len(track) - 1) if track[i + 1]['t'] - track[i]['t'] > gap_s]
+
+
+def could_pass_in_gap(track, segment, wx, wy, max_speed_mps=MAX_SPEED_MPS):
+    """Мог ли дрон пройти точку (wx, wy) за пропуск данных на отрезке segment.
+
+    Да, если путь от последней записи до точки и дальше до первой записи после пропуска
+    не длиннее, чем дрон успевает пролететь за время пропуска на скорости max_speed_mps.
+    Это «мог», а не доказательство: поэтому точка помечается как не проверенная, а не как пройденная.
+    """
+    a, b = track[segment], track[segment + 1]
+    detour = math.hypot(wx - a['x'], wy - a['y']) + math.hypot(b['x'] - wx, b['y'] - wy)
+    return detour <= max_speed_mps * (b['t'] - a['t'])
+
+
+def check_route(track, route, tolerance_m=None, alt_tolerance_m=1.0, gap_s=GAP_S, max_speed_mps=MAX_SPEED_MPS):
+    """Проверяет пролёт через точки маршрута. Возвращает (список строк-итогов, список проблем, не проверенные точки).
 
     Для каждой точки: расстояние пролёта не больше tolerance_m (по умолчанию радиус принятия ACC_RADIUS из route.py),
     высота в этот момент отличается от ALT не больше чем на alt_tolerance_m; точки пройдены по порядку.
+    Если точка не засчитана, а в журнале есть пропуск данных, в котором дрон мог её пройти, это не проблема,
+    а «не проверено из-за потери данных»: такая точка не участвует в проверках высоты и порядка.
     """
     if tolerance_m is None:
         tolerance_m = route.ACC_RADIUS
-    summary, problems = [], []
+    summary, problems, unverified = [], [], []
     if len(track) < 2:
-        return summary, ['В журнале меньше двух записей: проверять нечего']
+        return summary, ['В журнале меньше двух записей: проверять нечего'], unverified
+    gaps = find_gaps(track, gap_s)
     previous_segment = -1
     for name, east, north in route.ROUTE:
         distance, segment, altitude = closest_approach(track, east, north)
+        reached = distance <= tolerance_m
+        in_gap = [g for g in gaps if could_pass_in_gap(track, g, east, north, max_speed_mps)]
+        if not reached and in_gap:
+            lost = sum(track[g + 1]['t'] - track[g]['t'] for g in in_gap)
+            summary.append(f'{name}: не проверено: потеря данных {lost:.1f} с, дрон мог пройти точку в пропуске '
+                           f'(ближайшая запись в {distance:.2f} м)')
+            unverified.append(name)
+            continue
         summary.append(f'{name}: пролёт на расстоянии {distance:.2f} м, высота {altitude:.1f} м')
         if distance > tolerance_m:
             problems.append(f'{name}: промах {distance:.2f} м (допустимо {tolerance_m:.2f} м)')
@@ -102,7 +132,7 @@ def check_route(track, route, tolerance_m=None, alt_tolerance_m=1.0):
         if segment < previous_segment:
             problems.append(f'{name}: пройдена раньше предыдущей точки маршрута')
         previous_segment = max(previous_segment, segment)
-    return summary, problems
+    return summary, problems, unverified
 
 
 def check_main(argv=None):
@@ -110,10 +140,14 @@ def check_main(argv=None):
     parser.add_argument('log', help='журнал телеметрии telemetry_*.csv')
     parser.add_argument('--route', default=DEFAULT_ROUTE, help='файл route.py группы моделирования')
     parser.add_argument('--tolerance', type=float, help='допустимый промах, м (по умолчанию ACC_RADIUS из route.py)')
+    parser.add_argument('--gap', type=float, default=GAP_S, help='пропуск между записями, с, считаемый потерей данных')
+    parser.add_argument('--strict', action='store_true', help='не проверенные из-за пропуска точки считать ошибкой')
     args = parser.parse_args(argv)
     route = load_route(args.route)
     track = read_track(args.log, route)
-    summary, problems = check_route(track, route, args.tolerance)
+    summary, problems, unverified = check_route(track, route, args.tolerance, gap_s=args.gap)
+    if args.strict and unverified:
+        problems.append('Не проверены из-за потери данных: ' + ', '.join(unverified) + ' (режим --strict)')
     print(f'Записей в журнале: {len(track)}')
     for line in summary:
         print(' ', line)
@@ -122,6 +156,11 @@ def check_main(argv=None):
         for text in problems:
             print('  -', text)
         return 1
+    if unverified:
+        checked = len(route.ROUTE) - len(unverified)
+        print(f'Проверено точек: {checked} из {len(route.ROUTE)}, пройдены по порядку. '
+              f'Не проверено из-за потери данных: {", ".join(unverified)}')
+        return 0
     print('Полёт прошёл через все точки маршрута по порядку')
     return 0
 

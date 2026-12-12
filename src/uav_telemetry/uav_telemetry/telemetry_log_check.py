@@ -17,7 +17,7 @@ RANGES = {
     'latitude': (-90.0, 90.0),
     'longitude': (-180.0, 180.0),
     'speed_mps': (0.0, 100.0),
-    'battery_percent': (0.0, 100.0),
+    'battery_percent': (-1.0, 100.0),   # -1 — «неизвестен» (до первых данных батареи), см. telemetry_format.md
     'link_state': (0, 2),
 }
 # Поля, которые обязаны быть числами
@@ -32,6 +32,7 @@ def check_log(path, max_gap_s=2.0):
     problems = []
     rows = 0
     previous_time = None
+    battery_known = False   # был ли уже известный заряд: -1 после этого значит, что данные батареи пропали
     with open(path, newline='', encoding='utf-8') as file:
         reader = csv.DictReader(file)
         # 1. Заголовки должны совпадать с форматом из docs/telemetry_format.md
@@ -53,7 +54,7 @@ def check_log(path, max_gap_s=2.0):
                 if gap < 0:
                     problems.append(f'Строка {line}: время идёт назад ({gap:.2f} с)')
                 elif gap > max_gap_s:
-                    problems.append(f'Строка {line}: пропуск {gap:.2f} с (допустимо {max_gap_s} с)')
+                    problems.append(f'Строка {line}: пропуск {gap:.2f} с (допустимо {max_gap_s} с): возможна потеря связи, сверь с журналом событий')
             if moment is not None:
                 previous_time = moment
             # 4. Числа и диапазоны
@@ -67,6 +68,11 @@ def check_log(path, max_gap_s=2.0):
                     low, high = RANGES[name]
                     if not low <= value <= high:
                         problems.append(f'Строка {line}: {name}={value} вне диапазона {low}..{high}')
+                if name == 'battery_percent':
+                    if value >= 0:
+                        battery_known = True
+                    elif battery_known:
+                        problems.append(f'Строка {line}: заряд стал неизвестен (-1) после известного значения')
     if rows == 0:
         problems.append('В журнале нет ни одной строки данных')
     return rows, problems

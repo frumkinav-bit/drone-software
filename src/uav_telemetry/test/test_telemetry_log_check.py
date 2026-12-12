@@ -84,3 +84,31 @@ def test_main_exit_codes(tmp_path):
     bad = tmp_path / 'bad.csv'
     write_log(bad, [{'link_state': '7'}])
     assert main([str(bad)]) == 1
+
+
+def test_unknown_battery_at_start_is_ok_but_not_later(tmp_path):
+    # -1 до первых данных батареи — норма (формат: «-1, если неизвестен»), -1 после известного значения — проблема
+    from uav_telemetry import telemetry_log_check as C
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / 'data' / 'test' / 'sitl_run_20261211.csv'
+    lines = src.read_text(encoding='utf-8').splitlines()
+    assert ',-1,' in lines[1]
+    _rows, problems = C.check_log(str(src), max_gap_s=60.0)
+    assert not any('battery_percent' in t or 'заряд' in t for t in problems)
+    broken = tmp_path / 'broken.csv'
+    cols = lines[0].split(',')
+    idx = cols.index('battery_percent')
+    row = lines[10].split(',')
+    row[idx] = '-1'
+    lines[10] = ','.join(row)
+    broken.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    _rows, problems = C.check_log(str(broken), max_gap_s=60.0)
+    assert any('заряд стал неизвестен' in t for t in problems)
+
+
+def test_real_run_gap_is_reported():
+    from uav_telemetry import telemetry_log_check as C
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / 'data' / 'test' / 'sitl_run_20261211.csv'
+    _rows, problems = C.check_log(str(src))
+    assert len(problems) == 1 and 'пропуск' in problems[0] and '16.' in problems[0]

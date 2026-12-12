@@ -64,6 +64,15 @@ def evaluate(battery_percent, link_state, flight_mode, alerts,
     return problems
 
 
+# Код -> более серьёзный код той же проблемы: при переходе на него исходный код не «устранён», а усилился
+ESCALATION = {'OBSTACLE_NEAR': 'OBSTACLE_CLOSE'}
+
+
+def is_resolved(code, problems):
+    """True, если код пропал из проблем на самом деле, а не заменён более серьёзным (NEAR -> CLOSE)."""
+    return code not in problems and ESCALATION.get(code) not in problems
+
+
 def worst_level(problems):
     """Самый высокий уровень среди проблем; если проблем нет — OK."""
     levels = [level for level, _text in problems.values()]

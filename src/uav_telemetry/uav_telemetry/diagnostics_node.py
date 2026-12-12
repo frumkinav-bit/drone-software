@@ -11,7 +11,8 @@ from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus  # станд�
 from uav_interfaces.msg import Telemetry
 
 from uav_telemetry.diagnostics_logic import (ERROR, LOW_BATTERY_ERROR, LOW_BATTERY_WARN, OK, WARN,
-                                             TELEMETRY_TIMEOUT_S, evaluate, telemetry_silent, worst_level)
+                                             TELEMETRY_TIMEOUT_S, evaluate, is_resolved, telemetry_silent,
+                                             worst_level)
 
 # Перевод наших уровней в уровни стандартного сообщения ROS
 DIAG_LEVELS = {
@@ -83,7 +84,7 @@ class DiagnosticsNode(Node):
 
         # Проблемы, которые исчезли: сообщаем об этом
         for code in list(self.active):
-            if code not in problems:
+            if is_resolved(code, problems):
                 self.get_logger().info(f'[{msg.uav_id}] Проблема устранена: {code}')
 
         # Запоминаем актуальный набор проблем

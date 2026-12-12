@@ -82,6 +82,9 @@ T=$(newest telemetry)
 check "тревога OBSTACLE_* в телеметрии" has "OBSTACLE_" "$T"
 check "LIDAR_LOST после пропажи скана" has "LIDAR_LOST" "$T"
 
+say "== 7. Журнал настоящего PX4 SITL (11.12): потеря данных"
+check "WP3 и WP4 помечены как не проверенные из-за потери данных" bash -c "ros2 run uav_telemetry check_mission_log data/test/sitl_run_20261211.csv | grep -q 'Не проверено из-за потери данных: WP3, WP4'"
+
 say "=================================="
 say "ИТОГО: PASS=$PASS, FAIL=$FAIL"
 if [ "$FAIL" -eq 0 ]; then
