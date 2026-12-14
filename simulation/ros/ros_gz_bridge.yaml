@@ -36,3 +36,12 @@
   ros_type_name: "sensor_msgs/msg/CameraInfo"
   gz_type_name: "gz.msgs.CameraInfo"
   direction: GZ_TO_ROS
+
+# Истинное положение дрона из Gazebo (для сравнения с оценкой PX4, сценарий 30 ноября / 7 декабря).
+# Сообщение TFMessage: у модели child_frame_id = project_quad, остальные — другие объекты мира и звенья.
+# Тема dynamic_pose/info имена не передаёт (проверено 6 декабря), поэтому берём pose/info — в ней имена есть.
+- ros_topic_name: "/sim/pose_info"
+  gz_topic_name: "/world/test_field/pose/info"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
