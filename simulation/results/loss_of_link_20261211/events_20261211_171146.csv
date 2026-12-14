@@ -1,0 +1,68 @@
+stamp_iso,level,node,message
+2026-12-11T17:11:47.205Z,INFO,autopilot_bridge,autopilot_bridge запущен в режиме px4
+2026-12-11T17:11:47.209Z,INFO,autopilot_bridge,"Жду данные от PX4 (статус, позиция, ориентация)... Если долго нет: запущен ли Micro XRCE-DDS Agent и совпадают ли имена тем (ros2 topic list | grep fmu)"
+2026-12-11T17:11:47.517Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 2.94 м, направление -180°"
+2026-12-11T17:11:47.529Z,INFO,rosbag2_recorder,Subscribed to topic '/diagnostics'
+2026-12-11T17:11:47.529Z,INFO,rosbag2_recorder,All requested topics are subscribed. Stopping discovery...
+2026-12-11T17:11:47.529Z,INFO,rosbag2_recorder,Topics discovery stopped.
+2026-12-11T17:11:47.718Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:12:49.198Z,INFO,mission_monitor,"Статус миссии: IDLE -> RUNNING (режим MISSION, высота 0.1 м)"
+2026-12-11T17:12:59.351Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:12:59.352Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_NEAR
+2026-12-11T17:13:02.204Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 2.81 м, направление -4°"
+2026-12-11T17:13:02.308Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:13:03.151Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:03.252Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_NEAR
+2026-12-11T17:13:04.567Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 1.04 м, направление -4°"
+2026-12-11T17:13:04.568Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:13:04.772Z,ERROR,lidar_processor,"OBSTACLE_CLOSE: препятствие в 0.93 м, направление -4°"
+2026-12-11T17:13:04.881Z,ERROR,diagnostics_node,[uav_01] Препятствие очень близко (по данным лидара)
+2026-12-11T17:13:04.882Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_NEAR
+2026-12-11T17:13:07.435Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:07.537Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_CLOSE
+2026-12-11T17:13:07.640Z,ERROR,lidar_processor,"OBSTACLE_CLOSE: препятствие в 0.20 м, направление -96°"
+2026-12-11T17:13:07.641Z,ERROR,diagnostics_node,[uav_01] Препятствие очень близко (по данным лидара)
+2026-12-11T17:13:08.260Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 1.50 м, направление -134°"
+2026-12-11T17:13:08.261Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:13:08.261Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_CLOSE
+2026-12-11T17:13:08.895Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:08.990Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_NEAR
+2026-12-11T17:13:10.325Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 2.98 м, направление -6°"
+2026-12-11T17:13:10.326Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:13:11.141Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:11.239Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_NEAR
+2026-12-11T17:13:11.542Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 1.62 м, направление +4°"
+2026-12-11T17:13:11.544Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:13:12.356Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:12.357Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_NEAR
+2026-12-11T17:13:12.763Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 1.46 м, направление -4°"
+2026-12-11T17:13:12.865Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:13:13.386Z,ERROR,lidar_processor,"OBSTACLE_CLOSE: препятствие в 0.83 м, направление -5°"
+2026-12-11T17:13:13.488Z,ERROR,diagnostics_node,[uav_01] Препятствие очень близко (по данным лидара)
+2026-12-11T17:13:13.489Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_NEAR
+2026-12-11T17:13:14.820Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:14.822Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_CLOSE
+2026-12-11T17:13:16.222Z,ERROR,lidar_processor,"OBSTACLE_CLOSE: препятствие в 0.18 м, направление -85°"
+2026-12-11T17:13:16.223Z,ERROR,diagnostics_node,[uav_01] Препятствие очень близко (по данным лидара)
+2026-12-11T17:13:16.825Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 1.39 м, направление -123°"
+2026-12-11T17:13:16.928Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:13:16.929Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_CLOSE
+2026-12-11T17:13:17.438Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:17.439Z,INFO,diagnostics_node,[uav_01] Проблема устранена: OBSTACLE_NEAR
+2026-12-11T17:13:18.708Z,ERROR,autopilot_bridge,"AUTOPILOT_LOST: нет данных от PX4 больше 3 с (темы: /fmu/out/vehicle_status_v1). RawState не публикуется, пока данные не вернутся"
+2026-12-11T17:13:19.933Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 3.00 м, направление -10°"
+2026-12-11T17:13:21.779Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:21.983Z,ERROR,diagnostics_node,TELEMETRY_LOST: телеметрия не приходит больше 3 с
+2026-12-11T17:13:21.983Z,ERROR,lidar_processor,"OBSTACLE_CLOSE: препятствие в 0.89 м, направление +4°"
+2026-12-11T17:13:25.268Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 1.23 м, направление -118°"
+2026-12-11T17:13:26.086Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:27.518Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 2.67 м, направление -13°"
+2026-12-11T17:13:28.733Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:28.935Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 1.22 м, направление -4°"
+2026-12-11T17:13:29.141Z,INFO,lidar_processor,Препятствий рядом нет
+2026-12-11T17:13:29.547Z,ERROR,lidar_processor,"OBSTACLE_CLOSE: препятствие в 0.95 м, направление -4°"
+2026-12-11T17:13:33.037Z,WARN,lidar_processor,"OBSTACLE_NEAR: препятствие в 1.35 м, направление -118°"
+2026-12-11T17:13:36.343Z,INFO,autopilot_bridge,Данные PX4 снова приходят
+2026-12-11T17:13:36.345Z,WARN,diagnostics_node,[uav_01] Препятствие рядом (по данным лидара)
+2026-12-11T17:13:36.865Z,INFO,diagnostics_node,Телеметрия снова приходит
+2026-12-11T17:13:47.807Z,INFO,mission_monitor,"Статус миссии: RUNNING -> DONE (режим MISSION, высота 0.3 м)"

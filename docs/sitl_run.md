@@ -20,11 +20,13 @@ cd ~/drone-software && colcon build --symlink-install
 | Окно | Команда | Что должно появиться |
 | --- | --- | --- |
 | 1 | `cd ~/simulation && gz sim -r worlds/test_field.sdf` | Gazebo с полигоном |
-| 2 | `bash ~/simulation/tools/px4_run.sh`, затем в `pxh>` команда `param set NAV_DLL_ACT 0` | `Ready for takeoff!` |
+| 2 | `bash ~/simulation/tools/px4_run.sh`, затем в `pxh>` команды `param set NAV_DLL_ACT 0`, `param set NAV_MC_ALT_RAD 2.0` и `param set EKF2_GPS_CTRL 7` (высота GNSS в фильтре, иначе высота PX4 уходит до 1,7 м) | `Ready for takeoff!`; после этого подождать 2 минуты |
 | 3 | `bash ~/simulation/tools/ros_run.sh` | Agent и мост запущены |
 | 4 | `bash ~/simulation/tools/check_ros.sh` | темы `/fmu/out/...` и `/lidar/scan` с частотами |
 | 5 | наши узлы (ниже) | `autopilot_bridge запущен в режиме px4` и данные |
 | 6 | `python3 ~/simulation/tools/mission.py` | маршрут WP1–WP4 и посадка |
+
+**Для проверок лидара** в окне 1 запускать мир без маркеров маршрута: `gz sim -r worlds/test_field_nomarkers.sdf` (остальные шаги те же). В обычных мирах лидар видит шесты маркеров WP1–WP4 как препятствия (`gpu_lidar` берёт и объекты без коллизий), и `OBSTACLE_NEAR` горит на земле до взлёта. Подробнее: `simulation/docs/results_14_dec.md`.
 
 Окно 5:
 
